@@ -1,0 +1,15 @@
+{
+  "name": "SlateDeck",
+  "subtitle": "External Display Desktop",
+  "promotional_text": "Turn your iPhone or iPad into a full desktop on any external monitor, TV or projector. No black bars. Real floating windows. Local-first.",
+  "description": "SlateDeck gives you a clean, full-resolution desktop experience on an external display connected by USB-C/HDMI or AirPlay.\n\n• Full-resolution output without black bars\n• Adjustable scale and frame rate (30 / 60 / 120)\n• Floating, resizable windows and tabs with independent viewport\n• Virtual trackpad and keyboard on your device, plus full HID support\n• Smart Search with local clipboard history\n• SSH terminal with Keychain-protected profiles and Remote Tunnels\n• Sandboxed downloads and PDF viewing\n• StoreKit 2 Free / Pro / Lifetime — no mandatory account\n\nPrivacy by design: everything stays on your device.\n\nRequires a device that supports video output (iOS 17.6+).",
+  "keywords": "external display,desktop mode,monitor,HDMI,AirPlay,trackpad,SSH,productivity,iPhone desktop",
+  "categories": ["Productivity"],
+  "age_rating": "16+",
+  "pricing": {
+    "free": "Basic external display + trackpad + limited floating tabs",
+    "pro": "Unlimited tabs, advanced scale/FPS, SSH profiles, Smart Search, tunnels",
+    "lifetime": "One-time unlock of all Pro features"
+  },
+  "notes": "Listing linted against App Store limits. No original XeOS copy or claims of being the original."
+}
