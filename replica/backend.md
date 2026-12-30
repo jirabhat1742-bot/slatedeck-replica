@@ -1,4 +1,4 @@
-# Backend & Security — Sla teDeck
+# Backend & Security — SlateDeck
 
 ## Principle
 **Local-first.** Core product works with zero network and zero account.

@@ -5,10 +5,13 @@ import Combine
 /// Vertical slice focuses on the virtual trackpad only.
 @MainActor
 final class InputBridge: ObservableObject {
+    static let shared = InputBridge()
+
     @Published var pointerPosition: CGPoint = .zero
     @Published var isPointerVisible: Bool = true
     @Published var trackpadMode: TrackpadMode = .relative
     @Published var lastGesture: String = "idle"
+    @Published private(set) var tapCount = 0
 
     enum TrackpadMode {
         case relative
@@ -29,6 +32,7 @@ final class InputBridge: ObservableObject {
 
     func handleTrackpadTap() {
         lastGesture = "tap"
+        tapCount += 1
     }
 
     func handleTrackpadTwoFingerScroll(delta: CGSize) {
