@@ -1,28 +1,29 @@
-# SlateDeck — Clean-Room Replica of XeOS External Display Desktop
+# SlateDeck — Clean-Room Replica Pipeline
 
-This repository contains the clean-room reconstruction pipeline and artefacts for **SlateDeck** (Bundle ID: `com.slatedeck.display`).
+Clean-room reconstruction of an external-display desktop experience for iPhone/iPad.
 
-**Rules**
-- No source code, assets, logos or marketing copy from the original XeOS app are used.
-- Public App Store listings, marketing sites and the project’s own scope document only.
-- Local-first, StoreKit 2, no private APIs, no DRM/HDCP bypass.
+**Brand**: SlateDeck  
+**Bundle ID**: `com.slatedeck.display`  
+**Rules**: No original source, assets, logos or copy. Public sources + this project’s scope only. Local-first. No Private APIs. No DRM/HDCP bypass.
 
-## Pipeline status
+## Pipeline status (2026-12-30)
 
-| Stage | Status | Output |
-|-------|--------|--------|
-| 1. Recon | ✅ Done | `replica/recon.md`, `replica/features.csv` |
-| 2. Architect | ⏳ Next | |
-| 3. Design | | |
-| 4. Build | | |
-| 5. Backend & Security | | |
-| 6. Test | | |
-| 7. Diff | | |
-| 8. Entrepreneur | | |
-| 9. Brand | | |
-| 10. Launch | | |
-| 11. Deploy | | |
+| Stage | Status | Key output |
+|-------|--------|------------|
+| 1. Recon | ✅ | `replica/recon.md`, `replica/features.csv` |
+| 2. Architect | ✅ | `replica/architecture.md` |
+| 3. Design | ✅ | `replica/design/tokens.json` (WCAG pass), `components.md` |
+| 4. Build | 📋 Planned | Vertical slice first (see architecture.md) |
+| 5. Backend & Security | ✅ | `replica/backend.md` |
+| 6. Test | ✅ | `replica/test-plan.md` |
+| 7. Diff / Parity | ✅ | `replica/parity.md` |
+| 8. Entrepreneur | ✅ | `replica/reviews.csv` + positioning in brand.md |
+| 9. Brand | ✅ | `replica/brand.md` |
+| 10. Launch | ✅ | `replica/launch/listing.json` |
+| 11. Deploy | ✅ | `replica/preflight.md` (release gate) |
 
-## Quick start
+## Next real work
+Implement the vertical slice described in `architecture.md` (DisplayManager + minimal WindowEngine + trackpad) inside a real Xcode project, then iterate must-have features while keeping the release gate green.
 
-See `replica/recon.md` for the full screen inventory, flows, components and inferred data model.
+## Repo
+https://github.com/jirabhat1742-bot/slatedeck-replica
