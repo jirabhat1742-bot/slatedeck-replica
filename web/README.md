@@ -17,3 +17,15 @@ Then open <http://localhost:8000> in a browser. Stop the server with `Ctrl+C`.
 The demo supports moving the desktop pointer with mouse, touch, or arrow keys;
 adding, dragging, maximizing, minimizing, restoring, and closing windows; and
 adjusting simulated display scale, refresh rate, and connection state.
+
+## Open on iPhone without a Mac
+
+GitHub Pages publishes only the `web/` directory at
+<https://jirabhat1742-bot.github.io/slatedeck-replica/>. For the first deployment,
+set the repository's **Settings → Pages → Build and deployment → Source** to
+**GitHub Actions**. The `Deploy browser demo to GitHub Pages` workflow publishes
+on changes to `web/` on `main`; it can also be started manually from the Actions tab.
+
+This repository is private, so public Pages hosting depends on the repository owner's
+GitHub plan. If Pages cannot be enabled for a private repository, use a separate
+static host for `web/` rather than making the entire source repository public.
