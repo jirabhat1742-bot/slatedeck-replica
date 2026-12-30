@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0f1115">
+    <meta name="description" content="SlateDeck browser demo with a virtual trackpad and simulated desktop.">
+    <title>SlateDeck — Browser Demo</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="SlateDeck browser demo home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>
+            <strong>SlateDeck</strong>
+            <small>Browser demo</small>
+          </span>
+        </a>
+        <div class="topbar-meta">
+          <span class="demo-pill"><span class="demo-dot"></span>SIMULATED</span>
+          <span class="topbar-separator" aria-hidden="true"></span>
+          <span class="topbar-caption">External display experience</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="controller-panel" aria-label="SlateDeck controls">
+          <section class="connection-card">
+            <div class="section-eyebrow">DEVICE</div>
+            <div class="connection-row">
+              <span class="connection-indicator" id="connection-indicator" aria-hidden="true"></span>
+              <div class="connection-copy">
+                <strong id="connection-label">Demo display connected</strong>
+                <span id="connection-detail">Browser simulation</span>
+              </div>
+              <button class="icon-button connection-toggle" id="connection-toggle" type="button" aria-label="Disconnect simulated display" title="Toggle simulated display">
+                <span aria-hidden="true">⏻</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="trackpad-section">
+            <div class="section-heading">
+              <div>
+                <div class="section-eyebrow">INPUT</div>
+                <h1>Virtual trackpad</h1>
+              </div>
+              <span class="live-badge"><span></span>LIVE</span>
+            </div>
+            <div class="trackpad" id="trackpad" role="application" tabindex="0" aria-label="Virtual trackpad. Drag to move the pointer on the simulated desktop. Use the arrow keys to move it with a keyboard.">
+              <div class="trackpad-grid" aria-hidden="true"></div>
+              <div class="trackpad-center" aria-hidden="true">
+                <span class="trackpad-glyph">⌖</span>
+                <span>Drag to move pointer</span>
+              </div>
+              <div class="trackpad-footer">
+                <span>TRACKPAD</span>
+                <span id="gesture-label" aria-live="polite">Ready</span>
+              </div>
+            </div>
+            <p class="helper-text">Move across the pad to control the pointer on the desktop preview.</p>
+          </section>
+
+          <section class="control-section" aria-labelledby="display-controls-title">
+            <div class="section-eyebrow">DISPLAY</div>
+            <h2 id="display-controls-title">Display controls</h2>
+            <label class="control-label" for="scale-control">
+              <span>Scale</span>
+              <output id="scale-value" for="scale-control">100%</output>
+            </label>
+            <input id="scale-control" class="scale-slider" type="range" min="0.75" max="1.25" step="0.05" value="1">
+            <div class="range-caption"><span>75%</span><span>125%</span></div>
+            <label class="control-label fps-label" for="fps-control">
+              <span>Target refresh</span>
+              <span class="fps-suffix">FPS</span>
+            </label>
+            <select id="fps-control" class="fps-select" aria-label="Target refresh rate">
+              <option value="30">30 FPS</option>
+              <option value="60" selected>60 FPS</option>
+              <option value="120">120 FPS</option>
+            </select>
+          </section>
+
+          <button class="primary-button" id="add-window" type="button">
+            <span class="add-symbol" aria-hidden="true">+</span>
+            Add window
+          </button>
+          <p class="demo-note">This is a local visual demo. It does not connect to an iPhone or external monitor.</p>
+        </aside>
+
+        <section class="display-panel" aria-label="Simulated external desktop">
+          <div class="display-toolbar">
+            <div class="display-title">
+              <span class="display-icon" aria-hidden="true"><span></span></span>
+              <div>
+                <strong>External display</strong>
+                <span>SlateDeck desktop</span>
+              </div>
+            </div>
+            <div class="display-toolbar-right">
+              <span class="resolution-label">PREVIEW</span>
+              <span class="toolbar-divider" aria-hidden="true"></span>
+              <span class="fps-readout"><span class="readout-dot"></span><span id="fps-readout">60</span> FPS</span>
+            </div>
+          </div>
+
+          <div class="monitor-frame">
+            <div class="monitor-screen" id="desktop-surface">
+              <div class="desktop-content" id="desktop-content">
+                <div class="wallpaper" aria-hidden="true">
+                  <div class="wallpaper-glow wallpaper-glow-one"></div>
+                  <div class="wallpaper-glow wallpaper-glow-two"></div>
+                  <div class="wallpaper-grid"></div>
+                </div>
+                <div class="desktop-hud">
+                  <span class="hud-brand"><span class="hud-mark">S</span> SlateDeck</span>
+                  <span class="hud-status"><span class="hud-status-dot"></span><span id="hud-status-label">Connected</span></span>
+                </div>
+                <div class="window-layer" id="window-layer"></div>
+                <div class="desktop-pointer" id="desktop-pointer" aria-hidden="true">
+                  <span></span>
+                </div>
+                <div class="desktop-dock" id="desktop-dock" aria-label="Minimized windows"></div>
+                <div class="disconnect-overlay" id="disconnect-overlay" hidden>
+                  <span class="disconnect-icon" aria-hidden="true">⌁</span>
+                  <strong>Display disconnected</strong>
+                  <span>Reconnect the simulated display to continue.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="display-caption"><span class="caption-dot"></span>Drag window title bars to move them. Use the trackpad to move the pointer.</p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
