@@ -45,7 +45,7 @@ struct ExternalDesktopView: View {
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(.white.opacity(0.7))
                         Spacer()
-                        Text("\(displayManager.targetFPS) FPS · Scale \(String(format: "%.2f", displayManager.currentScale))")
+                        Text("Target \(displayManager.targetFPS) FPS · Scale \(String(format: "%.2f", displayManager.currentScale))")
                             .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(.white.opacity(0.5))
                     }

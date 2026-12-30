@@ -33,6 +33,8 @@ The project is configured as a SwiftUI iOS app with bundle identifier
 uses UIKit external-display scene roles and must be tested on a physical device
 that supports video output; simulator display behavior is limited. The simulator
 workflow verifies compilation only, not hardware display behavior.
+The FPS control selects a target value; iOS and the connected display determine the
+actual refresh rate.
 
 The **Build iOS Simulator app** GitHub Actions workflow installs XcodeGen, generates
 the project, and compiles it on a macOS runner without signing credentials. This
