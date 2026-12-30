@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import UIKit
 
 /// Detects external displays via UIScene and manages scale + target FPS.
 /// Clean-room implementation – no private APIs.

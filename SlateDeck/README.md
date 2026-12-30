@@ -20,11 +20,15 @@ Prove the core loop:
 | External UI | `Sources/App/ExternalDesktopView.swift` | Desktop + windows + pointer |
 
 ## How to run
-1. Create a new Xcode iOS App project (SwiftUI, iOS 17.6+).
-2. Replace the default App file with the sources under `Sources/`.
-3. In the target’s Info / Scene Manifest, enable external display support if required by the template.
-4. Run on a physical device that supports video output, or use the Simulator with an external display simulated via Xcode’s I/O menu (limited).
-5. Connect a real monitor / TV via USB-C/HDMI or AirPlay to see the external scene.
+1. Open `SlateDeck.xcodeproj` in Xcode.
+2. Select the `SlateDeck` scheme and an iOS 17.6+ simulator or device.
+3. Set your Apple development team under **Signing & Capabilities** if running on a device.
+4. Build and run with **Product → Run**.
+
+The project is configured as a SwiftUI iOS app with bundle identifier
+`com.slatedeck.SlateDeck` and minimum deployment target iOS 17.6. Display output
+should be tested on a physical device that supports video output; simulator display
+behavior is limited.
 
 ## Next milestones (from architecture.md)
 - Full multi-window management + independent viewport
