@@ -30,6 +30,22 @@ The project is configured as a SwiftUI iOS app with bundle identifier
 should be tested on a physical device that supports video output; simulator display
 behavior is limited.
 
+## Build an installable IPA
+The GitHub Actions workflow **Build signed iOS IPA** creates an Ad Hoc-signed IPA.
+Before running it, add these repository Actions secrets:
+
+- `IOS_DISTRIBUTION_CERTIFICATE_BASE64`: base64-encoded Apple Distribution `.p12`
+- `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`: password for that `.p12`
+- `IOS_ADHOC_PROVISIONING_PROFILE_BASE64`: base64-encoded Ad Hoc profile for
+  `com.slatedeck.SlateDeck`, including the iPhone's registered UDID
+- `IOS_TEAM_ID`: Apple Developer Team ID
+
+On macOS, encode the certificate and profile without line breaks using
+`base64 -i <file> | tr -d '\n'`, then save those values directly as Actions secrets.
+Run the workflow from **Actions → Build signed iOS IPA → Run workflow** and download
+the `SlateDeck-IPA` artifact. Install it on an iPhone included in the provisioning
+profile. Signing credentials are not stored in the repository.
+
 ## Next milestones (from architecture.md)
 - Full multi-window management + independent viewport
 - Virtual keyboard + real HID
