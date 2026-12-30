@@ -13,11 +13,11 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.slatedeck.SlateDeck
         PRODUCT_NAME: SlateDeck
-        GENERATE_INFOPLIST_FILE: YES
+        GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: SlateDeck
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-        INFOPLIST_KEY_UIApplicationSupportsMultipleScenes: YES
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
+        INFOPLIST_KEY_UIApplicationSupportsMultipleScenes: "YES"
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
 schemes:
