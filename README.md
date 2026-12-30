@@ -13,7 +13,7 @@ Clean-room reconstruction of an external-display desktop experience for iPhone/i
 | 1. Recon | ✅ | `replica/recon.md`, `replica/features.csv` |
 | 2. Architect | ✅ | `replica/architecture.md` |
 | 3. Design | ✅ | `replica/design/tokens.json`, `components.md` (contrast verification pending) |
-| 4. Build | 🚧 Vertical Slice started | `SlateDeck/` (Swift sources) |
+| 4. Build | 🚧 Vertical Slice started | `SlateDeck/project.yml` (XcodeGen source) + Swift sources |
 | 5. Backend & Security | ✅ | `replica/backend.md` |
 | 6. Test | ✅ | `replica/test-plan.md` |
 | 7. Diff / Parity | 🚧 | `replica/parity.md` (feature matrix not yet passed) |

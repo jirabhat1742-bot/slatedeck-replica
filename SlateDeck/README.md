@@ -1,6 +1,7 @@
 # SlateDeck – Vertical Slice (iOS)
 
 This folder contains the **first vertical slice** of the clean-room SlateDeck client.
+`project.yml` is the source of truth; XcodeGen creates the ignored `.xcodeproj`.
 
 ## Goal of this slice
 Prove the core loop:
@@ -20,20 +21,25 @@ Prove the core loop:
 | External UI | `Sources/App/ExternalDesktopView.swift` | Desktop + windows + pointer |
 
 ## How to run
-1. Open `SlateDeck.xcodeproj` in Xcode.
-2. Select the `SlateDeck` scheme and an iOS 17.6+ simulator or device.
-3. Set your Apple development team under **Signing & Capabilities** if running on a device.
-4. Build and run with **Product → Run**.
+1. Install XcodeGen with `brew install xcodegen`.
+2. From this directory, run `xcodegen generate --spec project.yml`.
+3. Open `SlateDeck.xcodeproj` in Xcode.
+4. Select the `SlateDeck` scheme and an iOS 17.6+ simulator or device.
+5. Set your Apple development team under **Signing & Capabilities** if running on a device.
+6. Build and run with **Product → Run**.
 
 The project is configured as a SwiftUI iOS app with bundle identifier
 `com.slatedeck.SlateDeck` and minimum deployment target iOS 17.6. Display output
 uses UIKit external-display scene roles and must be tested on a physical device
 that supports video output; simulator display behavior is limited. The simulator
 workflow verifies compilation only, not hardware display behavior.
+The FPS control selects a target value; iOS and the connected display determine the
+actual refresh rate.
 
-The **Build iOS Simulator app** GitHub Actions workflow compiles the project on a
-macOS runner without requiring signing credentials. This validates the app build,
-but its simulator output cannot be installed on a physical iPhone.
+The **Build iOS Simulator app** GitHub Actions workflow installs XcodeGen, generates
+the project, and compiles it on a macOS runner without signing credentials. This
+validates the app build, but its simulator output cannot be installed on a physical
+iPhone.
 
 ## Build an installable IPA
 The GitHub Actions workflow **Build signed iOS IPA** creates an Ad Hoc-signed IPA.

@@ -63,11 +63,5 @@ final class ExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = UIHostingController(rootView: rootView)
         window.makeKeyAndVisible()
         self.window = window
-        DisplayManager.shared.setExternalWindowScene(windowScene)
-    }
-
-    func sceneDidDisconnect(_ scene: UIScene) {
-        DisplayManager.shared.setExternalWindowScene(nil)
-        window = nil
     }
 }

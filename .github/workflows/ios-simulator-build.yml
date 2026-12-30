@@ -21,6 +21,13 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: SlateDeck
+        run: xcodegen generate --spec project.yml
+
       - name: Build SlateDeck for iOS Simulator
         run: |
           xcodebuild \
