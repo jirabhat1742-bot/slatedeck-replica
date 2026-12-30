@@ -35,5 +35,11 @@ Implemented modules:
 
 See `SlateDeck/README.md` for how to open in Xcode.
 
+## Browser demo
+
+The browser preview is a separate, local simulation of the trackpad and desktop UI.
+It does not connect to an iPhone or external display. See [`web/README.md`](web/README.md)
+for how to run it.
+
 ## Repo
 https://github.com/jirabhat1742-bot/slatedeck-replica
