@@ -1,0 +1,33 @@
+feature,area,priority,original,clone,notes
+Connect via USB-C/HDMI and detect external display,display,must,yes,no,DisplayManager + UISceneSession.Role.windowExternalDisplay
+AirPlay fallback connection,display,must,yes,no,
+Remove black bars / full-resolution scale,display,must,yes,no,core differentiator
+Control frame rate (30/60/120 FPS),display,must,yes,no,
+Floating resizable windows/tabs with independent viewport,windows,must,yes,no,WindowEngine
+Window overview / switcher,windows,should,yes,no,
+Virtual trackpad on device screen,input,must,yes,no,InputBridge
+Virtual on-screen keyboard,input,must,yes,no,
+Hardware HID mouse/keyboard + shortcuts,input,must,yes,no,
+HID diagnostics,input,should,yes,no,
+Smart Search / Command Palette,search,must,yes,no,CommandPalette
+Clipboard history with TTL,search,must,yes,no,local-first
+Category filters in search,search,should,yes,no,
+SSH Terminal with saved profiles (host/port/label only),ssh,must,yes,no,SessionVault + Keychain
+VSCode Remote Tunnels support,ssh,should,yes,no,
+Sandboxed file downloads,files,must,yes,no,
+PDF viewer + basic annotation,files,must,yes,no,
+Office file preview,files,should,yes,no,
+Camera / mic forwarding for web calls,media,should,yes,no,
+External display screenshot + screen recording,media,should,yes,no,keyboard shortcuts
+StoreKit 2 Free / Pro / Lifetime entitlements,billing,must,yes,no,BillingService
+Local-first layout & clipboard (no mandatory login),privacy,must,yes,no,
+Optional future metadata-only sync,privacy,could,yes,no,
+Ad blocker / tracker blocking in browser,browser,should,yes,no,
+Install websites as standalone apps / dock,browser,should,yes,no,
+iPhone Duo inner screen as secondary display,display,could,yes,no,version 2.8+
+Virtual displays (up to 4),display,could,yes,no,
+Status bar customization,ui,could,yes,no,
+Chinese / Japanese IME improvements,input,could,yes,no,
+Original XeOS branding / assets / copy,brand,skip,yes,skip,clean-room rule
+Private APIs or DRM/HDCP bypass,security,skip,yes,skip,explicitly forbidden
+Server account or remote content processing,privacy,skip,yes,skip,local-first only
