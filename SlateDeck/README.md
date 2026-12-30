@@ -30,6 +30,10 @@ The project is configured as a SwiftUI iOS app with bundle identifier
 should be tested on a physical device that supports video output; simulator display
 behavior is limited.
 
+The **Build iOS Simulator app** GitHub Actions workflow compiles the project on a
+macOS runner without requiring signing credentials. This validates the app build,
+but its simulator output cannot be installed on a physical iPhone.
+
 ## Build an installable IPA
 The GitHub Actions workflow **Build signed iOS IPA** creates an Ad Hoc-signed IPA.
 Before running it, add these repository Actions secrets:
