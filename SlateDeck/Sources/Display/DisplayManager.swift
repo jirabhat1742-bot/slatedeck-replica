@@ -1,6 +1,7 @@
 import SwiftUI
 import Combine
 import UIKit
+import QuartzCore
 
 /// Detects external displays via UIScene and manages scale + target FPS.
 /// Clean-room implementation – no private APIs.
@@ -23,6 +24,7 @@ final class DisplayManager: ObservableObject {
     }
 
     private var cancellables = Set<AnyCancellable>()
+    private weak var externalWindowScene: UIWindowScene?
 
     private init() {
         observeScenes()
@@ -37,6 +39,12 @@ final class DisplayManager: ObservableObject {
     func setFPS(_ fps: Int) {
         guard availableFPS.contains(fps) else { return }
         targetFPS = fps
+        applyTargetFrameRate()
+    }
+
+    func setExternalWindowScene(_ scene: UIWindowScene?) {
+        externalWindowScene = scene
+        applyTargetFrameRate()
     }
 
     func refreshConnectionState() {
@@ -51,14 +59,37 @@ final class DisplayManager: ObservableObject {
         }
 
         if let externalScene = external as? UIWindowScene {
+            externalWindowScene = externalScene
             isExternalConnected = true
             connectionStatus = .connected
             externalScreenSize = externalScene.screen.bounds.size
+            updateAvailableFrameRates(for: externalScene.screen.maximumFramesPerSecond)
         } else {
+            externalWindowScene = nil
             isExternalConnected = false
             connectionStatus = .disconnected
             externalScreenSize = .zero
+            availableFPS = [30, 60, 120]
         }
+    }
+
+    private func updateAvailableFrameRates(for maximum: Int) {
+        let supportedRates = [30, 60, 120].filter { $0 <= maximum }
+        availableFPS = supportedRates.isEmpty ? [30] : supportedRates
+        if !availableFPS.contains(targetFPS) {
+            targetFPS = availableFPS.last ?? 30
+            applyTargetFrameRate()
+        }
+    }
+
+    private func applyTargetFrameRate() {
+        guard #available(iOS 15.0, *), let externalWindowScene else { return }
+        let rate = Float(targetFPS)
+        externalWindowScene.preferredFrameRateRange = CAFrameRateRange(
+            minimum: rate,
+            maximum: rate,
+            preferred: rate
+        )
     }
 
     private func observeScenes() {

@@ -4,6 +4,8 @@ import Combine
 /// Minimal floating window manager for the vertical slice.
 @MainActor
 final class WindowEngine: ObservableObject {
+    static let shared = WindowEngine()
+
     @Published var windows: [FloatingWindow] = []
     @Published var activeWindowID: UUID?
 
@@ -60,6 +62,13 @@ final class WindowEngine: ObservableObject {
         let maxZ = windows.map(\.zIndex).max() ?? 0
         windows[idx].zIndex = maxZ + 1
         activeWindowID = id
+    }
+
+    func activateWindow(at point: CGPoint) {
+        guard let window = windows
+            .filter({ !$0.isMinimized && $0.frame.contains(point) })
+            .max(by: { $0.zIndex < $1.zIndex }) else { return }
+        bringToFront(window.id)
     }
 
     func updateFrame(_ id: UUID, frame: CGRect) {

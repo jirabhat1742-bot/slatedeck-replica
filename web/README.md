@@ -20,13 +20,16 @@ adjusting simulated display scale, refresh rate, and connection state.
 
 ## Open on iPhone without a Mac
 
-GitHub Pages publishes only the `web/` directory at
-<https://jirabhat1742-bot.github.io/slatedeck-replica/>. Before the first deployment,
-the repository owner must enable Pages in **Settings → Pages → Build and deployment
-→ Source → GitHub Actions**. The `Deploy browser demo to GitHub Pages` workflow then
+The intended URL is
+<https://jirabhat1742-bot.github.io/slatedeck-replica/>. It will serve the `web/`
+directory only after a successful deployment. Before the first deployment, the
+repository owner must enable Pages in **Settings → Pages → Build and deployment
+→ Source → GitHub Actions**. The `Deploy browser demo to GitHub Pages` workflow
 publishes on changes to `web/` on `main`; it can also be started manually from the
 Actions tab.
 
 This repository is private, so public Pages hosting depends on the repository owner's
-GitHub plan. If Pages is unavailable for a private repository, use a separate static
-host for `web/` rather than making the entire source repository public.
+GitHub plan. If the workflow stops at **Configure GitHub Pages**, check that Pages
+is available for the plan and enabled with the source above. If Pages is unavailable
+for a private repository, use a separate static host for `web/` rather than making
+the entire source repository public.

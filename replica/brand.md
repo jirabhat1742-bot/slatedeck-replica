@@ -2,7 +2,7 @@
 
 ## Name
 **SlateDeck**  
-Bundle ID: `com.slatedeck.display`
+Bundle ID: `com.slatedeck.SlateDeck`
 
 ## Positioning (from original pipeline + recon)
 - Stability of temperature / FPS (R01)

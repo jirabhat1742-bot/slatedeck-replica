@@ -9,6 +9,11 @@ struct ExternalDesktopView: View {
 
     var body: some View {
         GeometryReader { geo in
+            let scale = displayManager.currentScale
+            let canvasSize = CGSize(
+                width: geo.size.width / scale,
+                height: geo.size.height / scale
+            )
             ZStack {
                 LinearGradient(
                     colors: [
@@ -49,13 +54,29 @@ struct ExternalDesktopView: View {
                     Spacer()
                 }
             }
+            .frame(width: canvasSize.width, height: canvasSize.height)
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+            .clipped()
             .onAppear {
-                inputBridge.updateExternalSize(geo.size)
+                inputBridge.updateExternalSize(canvasSize)
                 inputBridge.resetPointerToCenter()
                 displayManager.refreshConnectionState()
             }
             .onChange(of: geo.size) { _, newSize in
-                inputBridge.updateExternalSize(newSize)
+                inputBridge.updateExternalSize(
+                    CGSize(width: newSize.width / displayManager.currentScale,
+                           height: newSize.height / displayManager.currentScale)
+                )
+            }
+            .onChange(of: displayManager.currentScale) { _, newScale in
+                inputBridge.updateExternalSize(
+                    CGSize(width: geo.size.width / newScale,
+                           height: geo.size.height / newScale)
+                )
+            }
+            .onChange(of: inputBridge.tapCount) { _, _ in
+                windowEngine.activateWindow(at: inputBridge.pointerPosition)
             }
         }
         .preferredColorScheme(.dark)

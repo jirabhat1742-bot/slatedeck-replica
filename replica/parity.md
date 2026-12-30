@@ -1,6 +1,11 @@
 # Parity — SlateDeck vs original scope
 
-Initial score after Recon + Architect + Design (no implementation yet).
+Initial feature matrix after Recon + Architect + Design.
+
+The `clone` column in `features.csv` tracks completed end-to-end feature parity,
+not the presence of prototype UI or partial code. The current native vertical slice
+is not release parity; keep a feature marked `no` until its complete flow passes
+the corresponding test plan.
 
 | Priority | Count | Clone status |
 |----------|-------|--------------|

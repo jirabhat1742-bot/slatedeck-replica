@@ -8,6 +8,7 @@ struct PhoneControlView: View {
     @EnvironmentObject var inputBridge: InputBridge
 
     @State private var trackpadDrag: CGSize = .zero
+    @State private var trackpadDidMove = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -77,6 +78,9 @@ struct PhoneControlView: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { value in
+                            if hypot(value.translation.width, value.translation.height) > 4 {
+                                trackpadDidMove = true
+                            }
                             let delta = CGSize(
                                 width: value.translation.width - trackpadDrag.width,
                                 height: value.translation.height - trackpadDrag.height
@@ -85,8 +89,11 @@ struct PhoneControlView: View {
                             trackpadDrag = value.translation
                         }
                         .onEnded { _ in
+                            if !trackpadDidMove {
+                                inputBridge.handleTrackpadTap()
+                            }
+                            trackpadDidMove = false
                             trackpadDrag = .zero
-                            inputBridge.handleTrackpadTap()
                         }
                 )
         }

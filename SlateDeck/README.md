@@ -12,7 +12,7 @@ Prove the core loop:
 ## Modules implemented
 | Module | File | Responsibility |
 |--------|------|----------------|
-| App entry | `Sources/App/SlateDeckApp.swift` | Multi-scene WindowGroup (device + external) |
+| App entry | `Sources/App/SlateDeckApp.swift` | UIKit scene routing with SwiftUI phone and external-display views |
 | DisplayManager | `Sources/Display/DisplayManager.swift` | Scene observation, scale, target FPS |
 | WindowEngine | `Sources/Window/WindowEngine.swift` | Single / multi floating window state |
 | InputBridge | `Sources/Input/InputBridge.swift` | Virtual trackpad → pointer position |
@@ -27,8 +27,9 @@ Prove the core loop:
 
 The project is configured as a SwiftUI iOS app with bundle identifier
 `com.slatedeck.SlateDeck` and minimum deployment target iOS 17.6. Display output
-should be tested on a physical device that supports video output; simulator display
-behavior is limited.
+uses UIKit external-display scene roles and must be tested on a physical device
+that supports video output; simulator display behavior is limited. The simulator
+workflow verifies compilation only, not hardware display behavior.
 
 The **Build iOS Simulator app** GitHub Actions workflow compiles the project on a
 macOS runner without requiring signing credentials. This validates the app build,
