@@ -889,6 +889,10 @@ select:focus-visible,
   background: #fff;
 }
 
+.desktop-pointer.is-hidden {
+  opacity: 0;
+}
+
 .desktop-dock {
   min-height: 32px;
   position: absolute;

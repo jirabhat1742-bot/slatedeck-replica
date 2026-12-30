@@ -14,7 +14,7 @@ python3 -m http.server 8000 --directory web
 
 Then open <http://localhost:8000> in a browser. Stop the server with `Ctrl+C`.
 
-The demo supports moving the desktop pointer with mouse, touch, or arrow keys;
+The demo supports moving and tapping at the desktop pointer with mouse, touch, or arrow keys;
 adding, dragging, maximizing, minimizing, restoring, and closing windows; and
 adjusting simulated display scale, refresh rate, and connection state.
 

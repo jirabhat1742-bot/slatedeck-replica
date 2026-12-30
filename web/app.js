@@ -31,8 +31,8 @@ let trackpadMoved = false;
 
 function logicalSize() {
   return {
-    width: content.offsetWidth,
-    height: content.offsetHeight
+    width: surface.clientWidth / scale,
+    height: surface.clientHeight / scale
   };
 }
 
@@ -43,8 +43,8 @@ function clamp(value, min, max) {
 function updateDesktopScale() {
   const width = surface.clientWidth;
   const height = surface.clientHeight;
-  content.style.width = `${100 / scale}%`;
-  content.style.height = `${100 / scale}%`;
+  content.style.width = "100%";
+  content.style.height = "100%";
   content.style.transform = `scale(${scale})`;
   scaleValue.value = `${Math.round(scale * 100)}%`;
   scaleValue.textContent = scaleValue.value;
@@ -71,6 +71,7 @@ function updateConnectionState() {
   connectionDetail.textContent = connected ? "Browser simulation" : "Preview paused";
   hudStatusLabel.textContent = connected ? "Connected" : "Disconnected";
   connectionIndicator.classList.toggle("is-disconnected", !connected);
+  pointerElement.classList.toggle("is-hidden", !connected);
   connectionToggle.setAttribute("aria-label", connected ? "Disconnect simulated display" : "Connect simulated display");
   disconnectOverlay.hidden = connected;
   surface.classList.toggle("is-disconnected", !connected);
@@ -300,7 +301,28 @@ function endTrackpad(event) {
   trackpadPointerId = null;
   lastTrackpadPoint = null;
   trackpad.classList.remove("is-active");
+  if (!trackpadMoved) {
+    activatePointerTarget();
+  }
   setGesture(trackpadMoved ? "Drag" : "Tap");
+}
+
+function activatePointerTarget() {
+  if (!connected) return;
+  const surfaceRect = surface.getBoundingClientRect();
+  const clientX = surfaceRect.left + pointerPosition.x * scale;
+  const clientY = surfaceRect.top + pointerPosition.y * scale;
+  const target = document.elementFromPoint(clientX, clientY);
+  if (!target) return;
+
+  const windowElement = target.closest(".floating-window");
+  if (windowElement) {
+    const windowState = [...windows.values()].find((item) => item.element === windowElement);
+    if (windowState) bringToFront(windowState);
+  }
+
+  const clickable = target.closest("button, [role='button'], .dock-item");
+  if (clickable) clickable.click();
 }
 
 trackpad.addEventListener("pointerup", endTrackpad);
