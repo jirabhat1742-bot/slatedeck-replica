@@ -16,7 +16,7 @@ final class WindowEngine: ObservableObject {
         var isMinimized: Bool
         var contentURL: URL?
 
-        enum WindowType: String {
+        enum WindowType: String, Equatable {
             case browser
             case placeholder
             case pdf
@@ -39,7 +39,7 @@ final class WindowEngine: ObservableObject {
     }
 
     func addWindow(title: String, type: FloatingWindow.WindowType = .placeholder, preferredSize: CGSize = CGSize(width: 640, height: 420)) {
-        let maxZ = windows.map(\ .zIndex).max() ?? 0
+        let maxZ = windows.map(\.zIndex).max() ?? 0
         let new = FloatingWindow(
             id: UUID(),
             title: title,
@@ -57,7 +57,7 @@ final class WindowEngine: ObservableObject {
 
     func bringToFront(_ id: UUID) {
         guard let idx = windows.firstIndex(where: { $0.id == id }) else { return }
-        let maxZ = windows.map(\ .zIndex).max() ?? 0
+        let maxZ = windows.map(\.zIndex).max() ?? 0
         windows[idx].zIndex = maxZ + 1
         activeWindowID = id
     }

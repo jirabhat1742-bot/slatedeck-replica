@@ -95,7 +95,7 @@ struct PhoneControlView: View {
     private var controlBar: some View {
         HStack(spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Scale \(String(format: \"%.2f\", displayManager.currentScale))")
+                Text("Scale \(String(format: "%.2f", displayManager.currentScale))")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 Slider(value: Binding(
