@@ -31,9 +31,10 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
-          # Repository is public, so the workflow token (pages: write)
-          # can enable Pages with the GitHub Actions source on first run.
-          enablement: true
+          # Enabling the site requires repository administration permission.
+          # Configure it once in Settings → Pages instead of granting that
+          # permission to the workflow token.
+          enablement: false
 
       - name: Upload browser demo
         uses: actions/upload-pages-artifact@v3
