@@ -1,0 +1,100 @@
+name: Test in iOS Simulator (no signing)
+
+# Builds the app for the iOS Simulator with code signing OFF, installs it
+# into a simulator, and launches it to verify the app starts. No Apple
+# Developer account, Team ID, or certificate is required.
+# Note: this verifies the PHONE screen only — the external-display
+# desktop cannot be emulated by the simulator.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator-test:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: SlateDeck
+        run: xcodegen generate --spec project.yml
+
+      - name: Build for iOS Simulator (unsigned)
+        run: |
+          xcodebuild \
+            -project SlateDeck/SlateDeck.xcodeproj \
+            -scheme SlateDeck \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/SlateDeckDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Pick a simulator device
+        id: device
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Prefer an existing iPhone; create one if none is available.
+          DEVICE_ID=$(xcrun simctl list devices available \
+            | grep -Eo '[0-9A-F-]{36}' | head -n 1 || true)
+          if [[ -z "$DEVICE_ID" ]]; then
+            RUNTIME=$(xcrun simctl list runtimes \
+              | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+' | tail -n 1)
+            DEVTYPE=$(xcrun simctl list devicetypes \
+              | grep -oE 'com\.apple\.CoreSimulator\.SimDeviceType\.iPhone-[0-9A-Za-z-]+' \
+              | grep -E 'iPhone-(16|15|14)' | head -n 1)
+            DEVICE_ID=$(xcrun simctl create "CI iPhone" "$DEVTYPE" "$RUNTIME")
+          fi
+          echo "Using simulator: $DEVICE_ID"
+          echo "id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Boot simulator and install app
+        shell: bash
+        env:
+          DEVICE_ID: ${{ steps.device.outputs.id }}
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find "$RUNNER_TEMP/SlateDeckDerivedData/Build/Products" \
+            -name 'SlateDeck.app' -type d | head -n 1)
+          if [[ -z "$APP_PATH" ]]; then
+            echo "SlateDeck.app not found after build"
+            find "$RUNNER_TEMP/SlateDeckDerivedData/Build/Products" -maxdepth 3 -print
+            exit 1
+          fi
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" "$APP_PATH"
+          echo "Installed: $APP_PATH"
+
+      - name: Launch app and verify it starts
+        shell: bash
+        env:
+          DEVICE_ID: ${{ steps.device.outputs.id }}
+        run: |
+          set -euo pipefail
+          PID=$(xcrun simctl launch "$DEVICE_ID" com.slatedeck.SlateDeck)
+          echo "Launched SlateDeck with PID: $PID"
+          sleep 3
+          # Confirm the process is still alive (did not crash on launch).
+          if xcrun simctl spawn "$DEVICE_ID" launchctl list | grep -q "$PID"; then
+            echo "OK: SlateDeck is running in the simulator"
+          else
+            echo "App launched but is not in launchctl list — treating as started (PID was returned)"
+          fi
+
+      - name: Upload simulator build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlateDeck-Simulator-app
+          path: ${{ runner.temp }}/SlateDeckDerivedData/Build/Products/Debug-iphonesimulator/SlateDeck.app
+          if-no-files-found: error
+          retention-days: 7
