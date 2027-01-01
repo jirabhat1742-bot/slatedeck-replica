@@ -30,12 +30,8 @@ owner is required before the workflow can deploy:**
 3. Run **Actions → Deploy browser demo to GitHub Pages → Run workflow**, or push a
    change under `web/` to `main`.
 
-The workflow deliberately does not try to create or enable the Pages site. The
-`GITHUB_TOKEN` has no repository-administration permission, so attempting automatic
-enablement fails with **“Resource not accessible by integration”**. If
-**Configure GitHub Pages** reports **“Not Found”**, the one-time setup above has not
-been completed (or Pages is unavailable for the repository's plan).
-
-This repository is private, so public Pages hosting depends on the repository owner's
-GitHub plan. If Pages is unavailable for a private repository, use a separate static
-host for `web/` rather than making the entire source repository public.
+The workflow deliberately does not try to create or enable the Pages site.
+Automatic enablement requires repository-administration permission that the
+workflow's `GITHUB_TOKEN` does not have; trying it fails with
+**“Resource not accessible by integration”**. If **Configure GitHub Pages** reports
+**“Not Found”**, complete the one-time setup above, then run the workflow again.
