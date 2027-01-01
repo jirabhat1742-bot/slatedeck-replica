@@ -1,0 +1,168 @@
+name: Auto version + build IPA on push
+
+# Runs on every push to main (code changes only). It:
+#   1. Bumps CFBundleVersion (+1) and keeps CFBundleShortVersionString,
+#      committing the change back to main as github-actions[bot].
+#   2. Builds a NEW unsigned .ipa with the bumped version and uploads it
+#      as a workflow artifact (SlateDeck-unsigned-IPA-vX.Y.Z).
+# The bot's own version commit is ignored via paths-ignore + a
+# [skip ci] marker, so this never loops.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "SlateDeck/**"
+      - ".github/workflows/auto-version-ipa.yml"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump type"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-version-ipa
+  cancel-in-progress: false
+
+jobs:
+  bump-and-build:
+    # Skip the bot's own version-bump commit.
+    if: >-
+      !contains(github.event.head_commit.message, '[skip ci]') &&
+      github.actor != 'github-actions[bot]'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out source (full history for bot push)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Bump version in Info.plist
+        id: version
+        shell: bash
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+        run: |
+          set -euo pipefail
+          PLIST="SlateDeck/SlateDeck-Info.plist"
+          CURRENT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST")
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
+          MAJOR=${MAJOR:-1}; MINOR=${MINOR:-0}; PATCH=${PATCH:-0}
+          BUILD=$((BUILD + 1))
+          case "$BUMP" in
+            major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+            minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
+            *)     PATCH=$((PATCH + 1)) ;;
+          esac
+          NEW_VERSION="$MAJOR.$MINOR.$PATCH"
+          echo "Version: $CURRENT (build $((BUILD - 1))) -> $NEW_VERSION (build $BUILD) [bump=$BUMP]"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $NEW_VERSION" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$PLIST"
+          {
+            echo "version=$NEW_VERSION"
+            echo "build=$BUILD"
+            echo "tag=v$NEW_VERSION-$BUILD"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Commit version bump back to main
+        shell: bash
+        env:
+          NEW_VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SlateDeck/SlateDeck-Info.plist
+          if git diff --cached --quiet; then
+            echo "No version change to commit."
+          else
+            git commit -m "chore: bump version to $NEW_VERSION (build $BUILD) [skip ci]"
+            git push origin HEAD:main
+            echo "Pushed version bump: $NEW_VERSION (build $BUILD)"
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: SlateDeck
+        run: xcodegen generate --spec project.yml
+
+      - name: Build SlateDeck for iOS device (unsigned)
+        run: |
+          xcodebuild \
+            -project SlateDeck/SlateDeck.xcodeproj \
+            -scheme SlateDeck \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/SlateDeckDerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package versioned unsigned IPA
+        id: package
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find "$RUNNER_TEMP/SlateDeckDerivedData/Build/Products" -name 'SlateDeck.app' -type d | head -n 1)
+          if [[ -z "$APP_PATH" ]]; then
+            echo "SlateDeck.app not found"
+            find "$RUNNER_TEMP/SlateDeckDerivedData/Build/Products" -maxdepth 3 -print
+            exit 1
+          fi
+          # Sanity-check the baked-in version matches the bumped plist.
+          BAKED=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist")
+          echo "Built app version: $BAKED (expected $VERSION)"
+          if [[ "$BAKED" != "$VERSION" ]]; then
+            echo "::error::Version mismatch: app=$BAKED expected=$VERSION"
+            exit 1
+          fi
+          IPA_NAME="SlateDeck-v${VERSION}-unsigned.ipa"
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/package/Payload/"
+          (cd "$RUNNER_TEMP/package" && zip -qry "$RUNNER_TEMP/$IPA_NAME" Payload)
+          echo "ipa_path=$RUNNER_TEMP/$IPA_NAME" >> "$GITHUB_OUTPUT"
+          echo "ipa_name=$IPA_NAME" >> "$GITHUB_OUTPUT"
+          ls -lh "$RUNNER_TEMP/$IPA_NAME"
+          unzip -l "$RUNNER_TEMP/$IPA_NAME" | head -n 20
+
+      - name: Upload versioned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlateDeck-unsigned-IPA-${{ steps.version.outputs.tag }}
+          path: ${{ steps.package.outputs.ipa_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Summary
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          {
+            echo "## 🚀 New unsigned IPA built"
+            echo ""
+            echo "- **Version:** $VERSION (build $BUILD)"
+            echo "- **Artifact:** \`SlateDeck-unsigned-IPA-v$VERSION-$BUILD\` (30 days)"
+            echo "- **Install:** sign with AltStore/SideStore/Sideloadly using your own Apple ID"
+            echo "- **Source commit:** $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
