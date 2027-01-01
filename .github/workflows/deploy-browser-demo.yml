@@ -31,6 +31,10 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
+          # Deliberately false: GITHUB_TOKEN cannot create/enable the Pages
+          # site ("Resource not accessible by integration"). A repo owner
+          # must do the one-time setup in Settings → Pages first.
+          # See web/README.md.
           enablement: false
 
       - name: Upload browser demo

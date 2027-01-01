@@ -21,13 +21,20 @@ struct PhoneControlView: View {
         .preferredColorScheme(.dark)
         .onAppear {
             displayManager.refreshConnectionState()
-            if displayManager.externalScreenSize != .zero {
+            // externalScreenSize is the *external* screen's bounds (zero when
+            // no external display is connected). Only forward real values so
+            // InputBridge never clamps the pointer to the phone's own size.
+            if displayManager.isExternalConnected,
+               displayManager.externalScreenSize != .zero {
                 inputBridge.updateExternalSize(displayManager.externalScreenSize)
             }
         }
         .onChange(of: displayManager.externalScreenSize) { _, newSize in
+            // Don't reset the pointer on every size change — that would snap
+            // it back to the center while the user is mid-gesture. The
+            // external view owns centering when it first appears.
+            guard displayManager.isExternalConnected, newSize != .zero else { return }
             inputBridge.updateExternalSize(newSize)
-            inputBridge.resetPointerToCenter()
         }
     }
 

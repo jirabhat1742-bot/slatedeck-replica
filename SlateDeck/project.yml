@@ -9,17 +9,24 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      # Explicit Info.plist (see SlateDeck-Info.plist in this folder) so the
+      # external-display scene roles are declared. Without this the app
+      # declares no external scene and iOS falls back to mirroring.
+      - path: SlateDeck-Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.slatedeck.SlateDeck
         PRODUCT_NAME: SlateDeck
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: SlateDeck
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "NO"
         INFOPLIST_KEY_UIApplicationSupportsMultipleScenes: "YES"
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+        # Point the build at the checked-in plist that declares the
+        # external-display scene configurations.
+        INFOPLIST_FILE: SlateDeck-Info.plist
 schemes:
   SlateDeck:
     build:

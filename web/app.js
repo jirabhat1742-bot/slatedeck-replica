@@ -28,6 +28,8 @@ let pointerPosition = { x: 0, y: 0 };
 let trackpadPointerId = null;
 let lastTrackpadPoint = null;
 let trackpadMoved = false;
+let keyboardPointerHeld = false;
+let touchScrollActive = false;
 
 function logicalSize() {
   return {
@@ -76,6 +78,13 @@ function updateConnectionState() {
   disconnectOverlay.hidden = connected;
   surface.classList.toggle("is-disconnected", !connected);
   setGesture(connected ? "Ready" : "Display off");
+  if (!connected) {
+    keyboardPointerHeld = false;
+    touchScrollActive = false;
+    trackpadPointerId = null;
+    lastTrackpadPoint = null;
+    trackpad.classList.remove("is-active");
+  }
 }
 
 function setWindowFrame(windowState, frame) {
@@ -196,10 +205,14 @@ function startWindowDrag(event, windowState) {
 
   const move = (moveEvent) => {
     if (moveEvent.pointerId !== event.pointerId) return;
+    // Convert screen-pixel delta to logical (unscaled) coordinates using
+    // the *current* scale, so the window tracks the finger 1:1 even if
+    // the user changes the scale slider mid-drag.
+    const currentScale = Number(scaleControl.value);
     setWindowFrame(windowState, {
       ...windowState,
-      x: initialX + (moveEvent.clientX - startX) / scale,
-      y: initialY + (moveEvent.clientY - startY) / scale
+      x: initialX + (moveEvent.clientX - startX) / currentScale,
+      y: initialY + (moveEvent.clientY - startY) / currentScale
     });
   };
   const end = (endEvent) => {
@@ -336,6 +349,17 @@ trackpad.addEventListener("keydown", (event) => {
     ArrowRight: [movement, 0]
   };
   const delta = keys[event.key];
+  if (connected && (event.key === "Enter" || event.key === " ")) {
+    if (!keyboardPointerHeld) {
+      keyboardPointerHeld = true;
+      event.preventDefault();
+      activatePointerTarget();
+      setGesture("Tap");
+    } else {
+      event.preventDefault();
+    }
+    return;
+  }
   if (!delta || !connected) return;
   event.preventDefault();
   const bounds = logicalSize();
@@ -343,6 +367,21 @@ trackpad.addEventListener("keydown", (event) => {
   pointerPosition.y = clamp(pointerPosition.y + delta[1], 0, bounds.height);
   updatePointer();
   setGesture("Keyboard");
+});
+trackpad.addEventListener("keyup", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    keyboardPointerHeld = false;
+    if (connected) setGesture("Ready");
+  }
+});
+trackpad.addEventListener("touchstart", () => { touchScrollActive = true; }, { passive: true });
+trackpad.addEventListener("touchend", () => { touchScrollActive = false; }, { passive: true });
+trackpad.addEventListener("touchmove", (event) => {
+  if (touchScrollActive && trackpadPointerId !== null) event.preventDefault();
+}, { passive: false });
+trackpad.addEventListener("blur", () => {
+  keyboardPointerHeld = false;
+  touchScrollActive = false;
 });
 
 scaleControl.addEventListener("input", () => {

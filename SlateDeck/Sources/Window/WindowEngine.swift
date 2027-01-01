@@ -8,6 +8,9 @@ final class WindowEngine: ObservableObject {
 
     @Published var windows: [FloatingWindow] = []
     @Published var activeWindowID: UUID?
+    /// Logical size of the external canvas, set by ExternalDesktopView.
+    /// `.zero` means "not yet known" — frames are left unclamped until then.
+    @Published var canvasSize: CGSize = .zero
 
     struct FloatingWindow: Identifiable, Equatable {
         let id: UUID
@@ -42,13 +45,21 @@ final class WindowEngine: ObservableObject {
 
     func addWindow(title: String, type: FloatingWindow.WindowType = .placeholder, preferredSize: CGSize = CGSize(width: 640, height: 420)) {
         let maxZ = windows.map(\.zIndex).max() ?? 0
+        var size = preferredSize
+        if canvasSize != .zero {
+            // Keep the new window fully inside the visible canvas.
+            size.width = min(size.width, max(320, canvasSize.width - 32))
+            size.height = min(size.height, max(240, canvasSize.height - 32))
+        }
+        let originX = min(100 + CGFloat(windows.count) * 30,
+                          max(16, canvasSize.width - size.width - 16))
+        let originY = min(80 + CGFloat(windows.count) * 30,
+                          max(16, canvasSize.height - size.height - 16))
         let new = FloatingWindow(
             id: UUID(),
             title: title,
             type: type,
-            frame: CGRect(origin: CGPoint(x: 100 + CGFloat(windows.count) * 30,
-                                          y: 80 + CGFloat(windows.count) * 30),
-                          size: preferredSize),
+            frame: CGRect(origin: CGPoint(x: originX, y: originY), size: size),
             zIndex: maxZ + 1,
             isMinimized: false,
             contentURL: nil
@@ -74,8 +85,15 @@ final class WindowEngine: ObservableObject {
     func updateFrame(_ id: UUID, frame: CGRect) {
         guard let idx = windows.firstIndex(where: { $0.id == id }) else { return }
         var f = frame
-        f.origin.x = max(-f.width + 80, f.origin.x)
-        f.origin.y = max(0, f.origin.y)
+        if canvasSize != .zero {
+            // Keep at least an 80pt grip of the title bar on screen and
+            // never push the window past the right/bottom edge.
+            f.origin.x = min(max(-f.width + 80, f.origin.x), max(0, canvasSize.width - 80))
+            f.origin.y = min(max(0, f.origin.y), max(0, canvasSize.height - 44))
+        } else {
+            f.origin.x = max(-f.width + 80, f.origin.x)
+            f.origin.y = max(0, f.origin.y)
+        }
         windows[idx].frame = f
     }
 
@@ -86,8 +104,24 @@ final class WindowEngine: ObservableObject {
         }
     }
 
-    func minimize(_ id: UUID) {
+    /// Toggles minimized state (the yellow traffic-light button).
+    func toggleMinimized(_ id: UUID) {
         guard let idx = windows.firstIndex(where: { $0.id == id }) else { return }
         windows[idx].isMinimized.toggle()
+        if windows[idx].isMinimized {
+            if activeWindowID == id {
+                activeWindowID = windows
+                    .filter { !$0.isMinimized }
+                    .sorted(by: { $0.zIndex > $1.zIndex })
+                    .first?.id
+            }
+        } else {
+            bringToFront(id)
+        }
+    }
+
+    /// Backward-compatible name used by existing call sites.
+    func minimize(_ id: UUID) {
+        toggleMinimized(id)
     }
 }

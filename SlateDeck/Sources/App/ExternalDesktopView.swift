@@ -14,7 +14,7 @@ struct ExternalDesktopView: View {
                 width: geo.size.width / scale,
                 height: geo.size.height / scale
             )
-            ZStack {
+            ZStack(alignment: .topLeading) {
                 LinearGradient(
                     colors: [
                         Color(red: 0.08, green: 0.09, blue: 0.12),
@@ -60,6 +60,7 @@ struct ExternalDesktopView: View {
             .clipped()
             .onAppear {
                 inputBridge.updateExternalSize(canvasSize)
+                windowEngine.canvasSize = canvasSize
                 inputBridge.resetPointerToCenter()
                 displayManager.refreshConnectionState()
             }
@@ -68,11 +69,19 @@ struct ExternalDesktopView: View {
                     CGSize(width: newSize.width / displayManager.currentScale,
                            height: newSize.height / displayManager.currentScale)
                 )
+                windowEngine.canvasSize = CGSize(
+                    width: newSize.width / displayManager.currentScale,
+                    height: newSize.height / displayManager.currentScale
+                )
             }
             .onChange(of: displayManager.currentScale) { _, newScale in
                 inputBridge.updateExternalSize(
                     CGSize(width: geo.size.width / newScale,
                            height: geo.size.height / newScale)
+                )
+                windowEngine.canvasSize = CGSize(
+                    width: geo.size.width / newScale,
+                    height: geo.size.height / newScale
                 )
             }
             .onChange(of: inputBridge.tapCount) { _, _ in
@@ -148,8 +157,13 @@ struct FloatingWindowView: View {
                 .stroke(Color.white.opacity(0.08), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
-        .offset(x: window.frame.minX + dragOffset.width,
-                y: window.frame.minY + dragOffset.height)
+        // ZStack is topLeading-aligned, so .offset places the view's
+        // center at (center + offset). Convert the stored top-left frame
+        // origin into a center-based offset, then add the live drag delta.
+        .offset(
+            x: window.frame.midX - window.frame.width / 2 + dragOffset.width,
+            y: window.frame.midY - window.frame.height / 2 + dragOffset.height
+        )
         .onTapGesture {
             windowEngine.bringToFront(window.id)
         }

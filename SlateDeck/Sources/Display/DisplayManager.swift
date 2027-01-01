@@ -41,6 +41,10 @@ final class DisplayManager: ObservableObject {
 
     func refreshConnectionState() {
         let scenes = UIApplication.shared.connectedScenes
+        // Only *external display* scenes count as "the external screen".
+        // The phone scene's screen bounds must never leak into this value:
+        // PhoneControlView forwards externalScreenSize to InputBridge, so a
+        // phone-sized value would shrink the pointer's travel range.
         let external = scenes.first { scene in
             guard let windowScene = scene as? UIWindowScene else { return false }
             if #available(iOS 16.0, *) {
@@ -60,6 +64,9 @@ final class DisplayManager: ObservableObject {
             connectionStatus = .disconnected
             externalScreenSize = .zero
             availableFPS = [30, 60, 120]
+            if !availableFPS.contains(targetFPS) {
+                targetFPS = 60
+            }
         }
     }
 
