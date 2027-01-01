@@ -5,3 +5,11 @@ DerivedData/
 SlateDeck/SlateDeck.xcodeproj/
 node_modules/
 *.log
+
+# iOS signing material — NEVER commit
+*.p12
+*.mobileprovision
+*.cer
+*.key
+*.pem
+*.ipa

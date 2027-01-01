@@ -9,9 +9,41 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      # Fail fast with a clear Thai/English checklist instead of failing
+      # deep inside xcodebuild. This step only checks *presence* — secret
+      # values are never printed.
+      - name: Verify signing secrets are configured
+        shell: bash
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_ADHOC_PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          missing=0
+          check() {
+            if [[ -z "${!1:-}" ]]; then
+              echo "::error::Missing secret: $1 — add it in Settings → Secrets and variables → Actions (see SlateDeck/README.md)."
+              missing=1
+            else
+              echo "OK: $1 is configured"
+            fi
+          }
+          check CERTIFICATE_BASE64
+          check CERTIFICATE_PASSWORD
+          check PROFILE_BASE64
+          check TEAM_ID
+          if [[ "$missing" -ne 0 ]]; then
+            echo "Add the missing secret(s), then re-run this workflow."
+            echo "Guide (Thai): SlateDeck/README.md → 'ตั้งค่า 4 Secrets สำหรับเซ็น IPA'"
+            exit 1
+          fi
 
       - name: Install XcodeGen
         run: brew install xcodegen
