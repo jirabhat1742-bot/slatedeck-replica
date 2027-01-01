@@ -22,14 +22,20 @@ adjusting simulated display scale, refresh rate, and connection state.
 
 The intended URL is
 <https://jirabhat1742-bot.github.io/slatedeck-replica/>. It will serve the `web/`
-directory only after a successful deployment. Before the first deployment, the
-repository owner must enable Pages in **Settings → Pages → Build and deployment
-→ Source → GitHub Actions**. The `Deploy browser demo to GitHub Pages` workflow
-publishes on changes to `web/` on `main`; it can also be started manually from the
-Actions tab.
+directory only after a successful deployment. **One-time setup by a repository
+owner is required before the workflow can deploy:**
+
+1. Open the repository's [Pages settings](https://github.com/jirabhat1742-bot/slatedeck-replica/settings/pages).
+2. Under **Build and deployment**, set **Source** to **GitHub Actions** and save.
+3. Run **Actions → Deploy browser demo to GitHub Pages → Run workflow**, or push a
+   change under `web/` to `main`.
+
+The workflow deliberately does not try to create or enable the Pages site. The
+`GITHUB_TOKEN` has no repository-administration permission, so attempting automatic
+enablement fails with **“Resource not accessible by integration”**. If
+**Configure GitHub Pages** reports **“Not Found”**, the one-time setup above has not
+been completed (or Pages is unavailable for the repository's plan).
 
 This repository is private, so public Pages hosting depends on the repository owner's
-GitHub plan. If the workflow stops at **Configure GitHub Pages**, check that Pages
-is available for the plan and enabled with the source above. If Pages is unavailable
-for a private repository, use a separate static host for `web/` rather than making
-the entire source repository public.
+GitHub plan. If Pages is unavailable for a private repository, use a separate static
+host for `web/` rather than making the entire source repository public.
