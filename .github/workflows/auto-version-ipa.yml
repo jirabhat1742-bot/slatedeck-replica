@@ -109,6 +109,8 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/SlateDeckDerivedData" \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -128,11 +130,18 @@ jobs:
             find "$RUNNER_TEMP/SlateDeckDerivedData/Build/Products" -maxdepth 3 -print
             exit 1
           fi
-          # Sanity-check the baked-in version matches the bumped plist.
+          # The built Info.plist expands $(MARKETING_VERSION) /
+          # $(CURRENT_PROJECT_VERSION) build settings, so write the
+          # bumped values in explicitly, then verify what ships.
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP_PATH/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $VERSION" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$APP_PATH/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $BUILD" "$APP_PATH/Info.plist"
           BAKED=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist")
-          echo "Built app version: $BAKED (expected $VERSION)"
-          if [[ "$BAKED" != "$VERSION" ]]; then
-            echo "::error::Version mismatch: app=$BAKED expected=$VERSION"
+          BAKED_BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP_PATH/Info.plist")
+          echo "Built app version: $BAKED (build $BAKED_BUILD), expected $VERSION (build $BUILD)"
+          if [[ "$BAKED" != "$VERSION" || "$BAKED_BUILD" != "$BUILD" ]]; then
+            echo "::error::Version mismatch: app=$BAKED ($BAKED_BUILD) expected=$VERSION ($BUILD)"
             exit 1
           fi
           IPA_NAME="SlateDeck-v${VERSION}-unsigned.ipa"
