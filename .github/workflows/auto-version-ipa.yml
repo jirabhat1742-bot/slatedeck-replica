@@ -1,0 +1,328 @@
+name: Auto version + build IPA on push
+
+# Runs on every push to main touching SlateDeck/**. It:
+#   1. Bumps the version (patch by default) and commits it back to main
+#      as github-actions[bot] with [skip ci] (loop-safe).
+#   2. Builds a NEW .ipa with the bumped version:
+#        - If all 4 signing secrets are configured -> SIGNED Ad Hoc IPA
+#          (IOS_DISTRIBUTION_CERTIFICATE_BASE64,
+#           IOS_DISTRIBUTION_CERTIFICATE_PASSWORD,
+#           IOS_ADHOC_PROVISIONING_PROFILE_BASE64, IOS_TEAM_ID)
+#        - Otherwise -> UNSIGNED IPA (sign later with AltStore/Sideloadly)
+# Secret VALUES are never printed. See SlateDeck/README.md for setup.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "SlateDeck/**"
+      - ".github/workflows/auto-version-ipa.yml"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump type"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+      force_unsigned:
+        description: "Force unsigned build even if secrets exist"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-version-ipa
+  cancel-in-progress: false
+
+jobs:
+  bump-and-build:
+    if: >-
+      !contains(github.event.head_commit.message, '[skip ci]') &&
+      github.actor != 'github-actions[bot]'
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Check out source (full history for bot push)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Decide signed vs unsigned from secret PRESENCE only.
+      - name: Detect signing mode
+        id: signing
+        shell: bash
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_ADHOC_PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          FORCE_UNSIGNED: ${{ inputs.force_unsigned || 'false' }}
+        run: |
+          set -euo pipefail
+          missing=""
+          [[ -z "${CERTIFICATE_BASE64:-}" ]] && missing="$missing IOS_DISTRIBUTION_CERTIFICATE_BASE64"
+          [[ -z "${CERTIFICATE_PASSWORD:-}" ]] && missing="$missing IOS_DISTRIBUTION_CERTIFICATE_PASSWORD"
+          [[ -z "${PROFILE_BASE64:-}" ]] && missing="$missing IOS_ADHOC_PROVISIONING_PROFILE_BASE64"
+          [[ -z "${TEAM_ID:-}" ]] && missing="$missing IOS_TEAM_ID"
+          if [[ "$FORCE_UNSIGNED" == "true" ]]; then
+            echo "mode=unsigned" >> "$GITHUB_OUTPUT"
+            echo "Signing mode: UNSIGNED (forced)"
+          elif [[ -z "$missing" ]]; then
+            echo "mode=signed" >> "$GITHUB_OUTPUT"
+            echo "Signing mode: SIGNED (all 4 secrets present)"
+          else
+            echo "mode=unsigned" >> "$GITHUB_OUTPUT"
+            echo "Signing mode: UNSIGNED (missing:$missing)"
+            echo "Add the missing secret(s) in Settings → Secrets and variables → Actions to enable signed builds. Guide: SlateDeck/README.md"
+          fi
+
+      - name: Bump version in Info.plist + project.yml
+        id: version
+        shell: bash
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+        run: |
+          set -euo pipefail
+          PLIST="SlateDeck/SlateDeck-Info.plist"
+          CURRENT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST")
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
+          MAJOR=${MAJOR:-1}; MINOR=${MINOR:-0}; PATCH=${PATCH:-0}
+          BUILD=$((BUILD + 1))
+          case "$BUMP" in
+            major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+            minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
+            *)     PATCH=$((PATCH + 1)) ;;
+          esac
+          NEW_VERSION="$MAJOR.$MINOR.$PATCH"
+          echo "Version: $CURRENT (build $((BUILD - 1))) -> $NEW_VERSION (build $BUILD) [bump=$BUMP]"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $NEW_VERSION" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$PLIST"
+          # Keep project.yml build settings in sync (source of truth).
+          python3 - "$NEW_VERSION" "$BUILD" <<'PY'
+          import pathlib, re, sys
+          version, build = sys.argv[1], sys.argv[2]
+          p = pathlib.Path("SlateDeck/project.yml")
+          t = p.read_text()
+          t = re.sub(r'(MARKETING_VERSION:\s*")[^"]*(")', rf'\g<1>{version}\g<2>', t)
+          t = re.sub(r'(CURRENT_PROJECT_VERSION:\s*")[^"]*(")', rf'\g<1>{build}\g<2>', t)
+          p.write_text(t)
+          print(f"project.yml -> MARKETING_VERSION={version} CURRENT_PROJECT_VERSION={build}")
+          PY
+          {
+            echo "version=$NEW_VERSION"
+            echo "build=$BUILD"
+            echo "tag=v$NEW_VERSION-$BUILD"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Commit version bump back to main
+        shell: bash
+        env:
+          NEW_VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SlateDeck/SlateDeck-Info.plist SlateDeck/project.yml
+          if git diff --cached --quiet; then
+            echo "No version change to commit."
+          else
+            git commit -m "chore: bump version to $NEW_VERSION (build $BUILD) [skip ci]"
+            git push origin HEAD:main
+            echo "Pushed version bump: $NEW_VERSION (build $BUILD)"
+          fi
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: SlateDeck
+        run: xcodegen generate --spec project.yml
+
+      # ---------- SIGNED path (only when all 4 secrets exist) ----------
+      - name: Import signing certificate
+        if: steps.signing.outputs.mode == 'signed'
+        shell: bash
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="$RUNNER_TEMP/slatedeck-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          CERTIFICATE_PATH="$RUNNER_TEMP/distribution.p12"
+          printf '%s' "$CERTIFICATE_BASE64" | base64 -D -o "$CERTIFICATE_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+          security default-keychain -s "$KEYCHAIN_PATH"
+          echo "Certificate imported (values never printed)."
+
+      - name: Install provisioning profile
+        if: steps.signing.outputs.mode == 'signed'
+        id: profile
+        shell: bash
+        env:
+          PROFILE_BASE64: ${{ secrets.IOS_ADHOC_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          PROFILE_PATH="$RUNNER_TEMP/slatedeck.mobileprovision"
+          DECODED_PROFILE="$RUNNER_TEMP/slatedeck-profile.plist"
+          printf '%s' "$PROFILE_BASE64" | base64 -D -o "$PROFILE_PATH"
+          security cms -D -i "$PROFILE_PATH" -o "$DECODED_PROFILE"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$DECODED_PROFILE")
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "uuid=$PROFILE_UUID" >> "$GITHUB_OUTPUT"
+          echo "Provisioning profile installed."
+
+      - name: Archive + export SIGNED IPA
+        if: steps.signing.outputs.mode == 'signed'
+        shell: bash
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          PROFILE_UUID: ${{ steps.profile.outputs.uuid }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          ARCHIVE_PATH="$RUNNER_TEMP/SlateDeck.xcarchive"
+          EXPORT_PATH="$RUNNER_TEMP/ipa-signed"
+          OPTIONS_PATH="$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild \
+            -project SlateDeck/SlateDeck.xcodeproj \
+            -scheme SlateDeck \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE_PATH" \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD" \
+            archive \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PROVISIONING_PROFILE="$PROFILE_UUID" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID"
+          TEAM_ID="$TEAM_ID" PROFILE_UUID="$PROFILE_UUID" OPTIONS_PATH="$OPTIONS_PATH" python3 - <<'PY'
+          import os, plistlib
+          options = {
+              "destination": "export",
+              "method": "ad-hoc",
+              "provisioningProfiles": {"com.slatedeck.SlateDeck": os.environ["PROFILE_UUID"]},
+              "signingStyle": "manual",
+              "teamID": os.environ["TEAM_ID"],
+          }
+          with open(os.environ["OPTIONS_PATH"], "wb") as f:
+              plistlib.dump(options, f)
+          PY
+          xcodebuild -exportArchive -archivePath "$ARCHIVE_PATH" -exportOptionsPlist "$OPTIONS_PATH" -exportPath "$EXPORT_PATH"
+          ls -lh "$EXPORT_PATH"
+
+      - name: Remove temporary signing keychain
+        if: always() && steps.signing.outputs.mode == 'signed'
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/slatedeck-signing.keychain-db" ]]; then
+            security delete-keychain "$RUNNER_TEMP/slatedeck-signing.keychain-db" || true
+          fi
+
+      # ---------- UNSIGNED path (fallback / forced) ----------
+      - name: Build SlateDeck for iOS device (unsigned)
+        if: steps.signing.outputs.mode == 'unsigned'
+        run: |
+          xcodebuild \
+            -project SlateDeck/SlateDeck.xcodeproj \
+            -scheme SlateDeck \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/SlateDeckDerivedData" \
+            MARKETING_VERSION="${{ steps.version.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.version.outputs.build }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package versioned IPA
+        id: package
+        shell: bash
+        env:
+          MODE: ${{ steps.signing.outputs.mode }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" == "signed" ]]; then
+            IPA_SRC=$(find "$RUNNER_TEMP/ipa-signed" -name '*.ipa' -type f | head -n 1)
+            if [[ -z "$IPA_SRC" ]]; then echo "::error::Signed .ipa not found"; exit 1; fi
+            IPA_NAME="SlateDeck-v${VERSION}-signed.ipa"
+            cp "$IPA_SRC" "$RUNNER_TEMP/$IPA_NAME"
+          else
+            APP_PATH=$(find "$RUNNER_TEMP/SlateDeckDerivedData/Build/Products" -name 'SlateDeck.app' -type d | head -n 1)
+            if [[ -z "$APP_PATH" ]]; then
+              echo "::error::SlateDeck.app not found"
+              find "$RUNNER_TEMP/SlateDeckDerivedData/Build/Products" -maxdepth 3 -print || true
+              exit 1
+            fi
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP_PATH/Info.plist" \
+              || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $VERSION" "$APP_PATH/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" "$APP_PATH/Info.plist" \
+              || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $BUILD" "$APP_PATH/Info.plist"
+            BAKED=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist")
+            BAKED_BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP_PATH/Info.plist")
+            echo "Built app version: $BAKED (build $BAKED_BUILD), expected $VERSION (build $BUILD)"
+            if [[ "$BAKED" != "$VERSION" || "$BAKED_BUILD" != "$BUILD" ]]; then
+              echo "::error::Version mismatch: app=$BAKED ($BAKED_BUILD) expected=$VERSION ($BUILD)"
+              exit 1
+            fi
+            IPA_NAME="SlateDeck-v${VERSION}-unsigned.ipa"
+            mkdir -p "$RUNNER_TEMP/package/Payload"
+            cp -R "$APP_PATH" "$RUNNER_TEMP/package/Payload/"
+            (cd "$RUNNER_TEMP/package" && zip -qry "$RUNNER_TEMP/$IPA_NAME" Payload)
+          fi
+          echo "ipa_path=$RUNNER_TEMP/$IPA_NAME" >> "$GITHUB_OUTPUT"
+          echo "ipa_name=$IPA_NAME" >> "$GITHUB_OUTPUT"
+          ls -lh "$RUNNER_TEMP/$IPA_NAME"
+          unzip -l "$RUNNER_TEMP/$IPA_NAME" | head -n 20
+
+      - name: Upload versioned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlateDeck-${{ steps.signing.outputs.mode }}-IPA-${{ steps.version.outputs.tag }}
+          path: ${{ steps.package.outputs.ipa_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Summary
+        shell: bash
+        env:
+          MODE: ${{ steps.signing.outputs.mode }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+          IPA_NAME: ${{ steps.package.outputs.ipa_name }}
+        run: |
+          {
+            echo "## 🚀 New $MODE IPA built"
+            echo ""
+            echo "- **Version:** $VERSION (build $BUILD)"
+            echo "- **File:** \`$IPA_NAME\`"
+            echo "- **Artifact:** \`SlateDeck-$MODE-IPA-v$VERSION-$BUILD\` (30 days)"
+            if [[ "$MODE" == "signed" ]]; then
+              echo "- **Install:** directly on devices registered in the Ad Hoc profile"
+            else
+              echo "- **Install:** sign with AltStore/SideStore/Sideloadly using your own Apple ID"
+              echo "- **Signed builds:** add the 4 secrets in Settings → Secrets and variables → Actions (see SlateDeck/README.md)"
+            fi
+            echo "- **Source commit:** $GITHUB_SHA"
+          } >> "$GITHUB_STEP_SUMMARY"

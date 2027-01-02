@@ -17,6 +17,10 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.slatedeck.SlateDeck
         PRODUCT_NAME: SlateDeck
+        # Version build settings (bumped automatically by the
+        # auto-version-ipa workflow on every push to main).
+        MARKETING_VERSION: "1.0.3"
+        CURRENT_PROJECT_VERSION: "4"
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: SlateDeck
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "NO"
